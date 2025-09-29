@@ -1,101 +1,88 @@
-# Spring Boot Custom Component Scanning
+# Spring Boot Setter Injection
 
-A Spring Boot application demonstrating how to configure custom component scanning to include beans outside the default package structure.
+A simple Spring Boot application demonstrating setter injection using `@Component` and `@Autowired` annotations.
 
 ## Overview
 
-This project shows how to use Spring Boot's `@SpringBootApplication` annotation with custom `scanBasePackages` parameter to extend component scanning beyond the default package hierarchy. This is essential when working with multi-module projects or when integrating external libraries that contain Spring components.
+This project shows how to implement Dependency Injection (DI) in Spring Boot using setter-based injection, which provides flexibility for optional dependencies and allows for dependency reconfiguration during the object's lifecycle.
 
 ## Key Concepts
 
-### Component Scanning
+### Inversion of Control (IoC)
 
-Component scanning is Spring's mechanism for automatically detecting and registering beans in the application context. During startup, Spring scans specified packages for classes annotated with `@Component` and its stereotypes (`@Service`, `@Repository`, `@Controller`, `@Configuration`, etc.), and automatically creates bean definitions for them.
+Inversion of Control is a design principle where the control of object creation and dependency management is transferred from the application code to a framework or container. Instead of objects creating their own dependencies, the IoC container creates and injects dependencies where needed. This leads to:
 
-### Default Scanning Behavior
+- **Loose coupling**: Components don't create their own dependencies
+- **Better testability**: Dependencies can be easily mocked
+- **Improved maintainability**: Configuration is centralized
+- **Easier configuration changes**: Dependencies can be swapped without modifying component code
 
-By default, Spring Boot's `@SpringBootApplication` annotation enables component scanning starting from the package where the main application class is located. It recursively scans all subpackages but excludes packages outside this hierarchy.
+Spring Framework implements IoC through its ApplicationContext, which acts as the IoC container.
 
-### Custom Package Scanning
+### Dependency Injection (DI)
 
-When your application needs to include components from external packages or multiple root packages, you must explicitly configure the scanning scope using the `scanBasePackages` parameter.
+Dependency Injection is the mechanism through which IoC is achieved. It's a pattern where dependencies are "injected" into objects rather than objects creating them directly.
 
-## Configuration Example
+### Setter Injection
 
-The main application class demonstrates custom component scanning configuration:
+Setter injection is a DI method where dependencies are provided through setter methods. This approach allows for:
 
-```java
-@SpringBootApplication(
-    scanBasePackages = {"com.jaqs.springcoredemo",
-                        "com.jaqs.util"}
-)
-public class SpringcoredemoApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(SpringcoredemoApplication.class, args);
-    }
-}
-```
+- **Optional dependencies**: Dependencies that might not be required immediately
+- **Reconfigurability**: Dependencies can be changed after object creation
+- **Flexibility**: Suitable for dependencies that might need to be swapped at runtime
 
-This configuration tells Spring to scan for components in two root packages:
+### Annotations Explained
 
-- com.jaqs.springcoredemo (the main application package)
+#### @Component
 
-- com.jaqs.util (an external utility package)
+- Marks a class as a Spring bean
+- Spring automatically detects and registers these classes during component scanning
+- Can be used at the class level
+- Specialized stereotypes available: `@Service`, `@Repository`, `@Controller`
 
-## Why Custom Component Scanning is Necessary
+#### @Autowired
 
-### Multi-Module Projects
-In large applications split into multiple modules, each module may have its own base package. Custom scanning ensures all modules' components are discovered and registered.
+- Informs Spring to inject the dependency automatically
+- When used on setter methods, Spring injects the required dependencies through the setter
+- Can be combined with `@Qualifier` for resolving multiple beans of the same type
 
-### Third-Party Integration
-When integrating libraries or frameworks that contain Spring components, you need to include their packages in the scanning scope.
+### How Setter Injection Works
 
-### Package Organization
-Enterprise applications often organize code by layer (web, service, repository) or feature, which may reside in different package hierarchies.
+1. Spring creates the bean instance using the default constructor
+2. After construction, Spring calls the annotated setter methods
+3. Dependencies are injected through these setter calls
+4. The bean is ready for use with all dependencies set
 
-### Legacy Code Integration
-When integrating existing codebases that follow different package naming conventions.
+### Benefits of Setter Injection
 
-## Important Considerations
+- **Flexibility**: Dependencies can be changed or reconfigured after object creation
+- **Optional dependencies**: Perfect for dependencies that might not always be required
+- **Circular dependency resolution**: Can help resolve certain circular dependency scenarios
+- **Readable configuration**: Clear indication of what dependencies are being set
 
-### Performance Impact
-- Scanning larger package hierarchies can slightly impact application startup time
-- Be specific with package paths rather than using broad wildcards
+### When to Use Setter Injection
 
-### Overlapping Scans
-- When multiple packages are specified, Spring merges the scanning results
-- Duplicate bean definitions will cause conflicts
+- For optional dependencies that have reasonable defaults
+- When dependencies might need to be changed during the object's lifecycle
+- In scenarios where circular dependencies exist (though redesign is often better)
+- For configuration properties that might change at runtime
 
-### Package Specificity
-- Use the most specific package paths possible to avoid unnecessary scanning
-- Avoid scanning entire top-level domains (like com)
+### Comparison with Constructor Injection
 
-### Alternative Approaches
-- scanBasePackageClasses parameter for type-safe package references
-- Multiple @ComponentScan annotations for complex scenarios
-- Manual bean configuration via @Configuration classes
+| Aspect | Constructor Injection | Setter Injection |
+|--------|---------------------|------------------|
+| **Mandatory Dependencies** | ✅ Recommended | ⚠️ Possible but not ideal |
+| **Optional Dependencies** | ⚠️ Requires null checks | ✅ Recommended |
+| **Immutability** | ✅ Supported | ❌ Not supported |
+| **Flexibility** | ❌ Fixed after creation | ✅ Reconfigurable |
+| **Testability** | ✅ Excellent | ✅ Good |
+| **Circular Dependencies** | ❌ Problematic | ✅ Can help resolve |
 
-## Common Use Cases
-- **Microservices Architecture:** Scanning components from shared library modules
-- **Plugin Systems:** Dynamically including components from plugin packages
-- **Multi-Tenant Applications:** Scanning tenant-specific component packages
-- **AOP Configuration:** Including aspects from separate packages
-- **Configuration Classes:** Loading external configuration beans
+### Best Practices
 
-## Best Practices
-- **Explicit Package Declaration:** Always specify exact package paths rather than relying on default scanning
-- **Minimal Scanning Scope:** Include only necessary packages to optimize startup performance
-- **Consistent Naming:** Maintain consistent package naming conventions across modules
-- **Documentation:** Clearly document package scanning configuration for team awareness
-- **Testing:** Verify component discovery through integration tests
-
-## Troubleshooting
-
-### Common Issues
-- **Bean Not Found:** Components in unscanned packages won't be registered
-- **Configuration Conflicts:** Multiple scanning configurations can cause unexpected behavior
-- **Circular Dependencies:** Complex scanning patterns may reveal dependency issues
-
-### Verification
-- Use Spring Boot's actuator endpoints or debug logging to verify that expected components are being discovered and registered during application startup.
-- This configuration approach ensures that Spring Boot can discover and manage beans across different package hierarchies, providing flexibility in application architecture while maintaining the benefits of dependency injection.
+- Use setter injection for optional dependencies
+- Provide reasonable defaults for optional dependencies
+- Use constructor injection for mandatory dependencies
+- Consider using Java configuration for complex dependency scenarios
+- Avoid overusing setter injection when constructor injection is sufficient
+- Document which dependencies are optional vs required

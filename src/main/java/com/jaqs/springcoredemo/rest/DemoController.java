@@ -13,11 +13,10 @@ public class DemoController {
     // define a field to hold the injected bean
     private Coach coach;
 
-    // define a constructor to inject the bean
-    // the @Autowired annotation tells Spring to inject the bean
-    // this is a "constructor injection"
+    // define a setter method to inject the bean
+    // does not have to be a setter - can be named anything
     @Autowired
-    public DemoController(Coach coach) {
+    public void setCoach(Coach coach) {
         this.coach = coach;
     }
 
